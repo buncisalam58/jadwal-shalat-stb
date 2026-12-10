@@ -1,15 +1,29 @@
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.masjid.jadwalstb'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.masjid.jadwalstb"
+        minSdk 21
+        targetSdk 34
+        versionCode 2
+        versionName "2.0"
     }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:8.2.2'
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
+
+dependencies {
 }

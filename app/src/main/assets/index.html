@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Jadwal Shalat & Cuaca STB</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --card: #111827;
+    --card-active: #064e3b;
+    --border: #1f2937;
+    --border-active: #10b981;
+    --text: #f9fafb;
+    --muted: #9ca3af;
+    --accent: #10b981;
+    --gold: #fbbf24;
+    --temp-color: #38bdf8;
+    --btn-hover: #1e293b;
+    --shadow: rgba(0,0,0,0.4);
+  }
+  body.light-mode {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --card-active: #d1fae5;
+    --border: #cbd5e1;
+    --border-active: #059669;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #059669;
+    --gold: #d97706;
+    --temp-color: #0284c7;
+    --btn-hover: #e2e8f0;
+    --shadow: rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.2vh 2.8vw;
+    transition: background 0.3s, color 0.3s;
+    animation: pixelShift 120s infinite alternate ease-in-out;
+  }
+  @keyframes pixelShift {
+    0% { transform: translate(0px, 0px); }
+    50% { transform: translate(3px, 2px); }
+    100% { transform: translate(-3px, -2px); }
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.4vh;
+    gap: 1.5vw;
+  }
+  .profile-section {
+    display: flex;
+    align-items: center;
+    gap: 1.2vw;
+    max-width: 56%;
+  }
+  .avatar-wrap {
+    width: 6.8vh;
+    height: 6.8vh;
+    min-width: 6.8vh;
+    border-radius: 50%;
+    border: 2.5px solid var(--accent);
+    overflow: hidden;
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px var(--shadow);
+  }
+  .avatar-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .profile-text h1 {
+    font-size: 1.85vw;
+    color: var(--accent);
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .profile-text .address-line {
+    font-size: 1.1vw;
+    color: var(--text);
+    font-weight: 500;
+    margin-top: 0.2vh;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .profile-text .status-line {
+    font-size: 0.92vw;
+    color: var(--muted);
+    margin-top: 0.2vh;
+  }
+  .controls { display: flex; gap: 0.7vw; flex-wrap: nowrap; }
+  button {
+    background: var(--card);
+    color: var(--text);
+    border: 2px solid var(--border);
+    padding: 0.9vh 1.1vw;
+    border-radius: 10px;
+    font-size: 0.98vw;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 2px 6px var(--shadow);
+    white-space: nowrap;
+  }
+  button:focus, button:hover {
+    outline: none;
+    border-color: var(--gold);
+    background: var(--btn-hover);
+    transform: scale(1.05);
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 2.2vw;
+    align-items: stretch;
+  }
+  .clock-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.8vh 2.2vw;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 6px 20px var(--shadow);
+  }
+  .time-row {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.8vw;
+  }
+  #clock-hm { font-size: 8.2vw; font-weight: 800; letter-spacing: -2px; line-height: 1; color: var(--text); }
+  #clock-s { font-size: 3vw; font-weight: 700; color: var(--accent); }
+  #date-masehi { font-size: 1.85vw; font-weight: 700; margin-top: 1.5vh; color: var(--text); }
+  #date-hijri { font-size: 1.35vw; font-weight: 600; color: var(--gold); margin-top: 0.5vh; }
+
+  .right-col { display: flex; flex-direction: column; gap: 1.8vh; justify-content: space-between; }
+  .weather-card, .countdown-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2vh 1.8vw;
+    box-shadow: 0 6px 20px var(--shadow);
+  }
+  .weather-top { display: flex; justify-content: space-between; align-items: center; }
+  #weather-temp { font-size: 4vw; font-weight: 800; color: var(--temp-color); }
+  #weather-desc { font-size: 1.55vw; font-weight: 700; text-transform: capitalize; }
+  #weather-extra { font-size: 1.1vw; color: var(--muted); margin-top: 0.4vh; }
+  #weather-city-sub { font-size: 0.98vw; color: var(--accent); font-weight: 600; margin-top: 0.3vh; }
+
+  .countdown-card { border-left: 6px solid var(--accent); }
+  .cd-label { font-size: 1.1vw; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  #next-prayer-title { font-size: 1.9vw; font-weight: 800; color: var(--accent); margin: 0.3vh 0; }
+  #next-prayer-cd { font-size: 2.6vw; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  .prayer-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.9vw;
+  }
+  .prayer-box {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 1.6vh 0.7vw;
+    text-align: center;
+    transition: all 0.3s;
+    box-shadow: 0 4px 12px var(--shadow);
+  }
+  .prayer-box.active {
+    background: var(--card-active);
+    border-color: var(--border-active);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+  }
+  .p-name { font-size: 1.25vw; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .prayer-box.active .p-name { color: var(--accent); }
+  .p-time { font-size: 2.2vw; font-weight: 800; margin-top: 0.6vh; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* Modal Profil & Pengaturan */
+  #modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    justify-content: center; align-items: center; z-index: 99;
+  }
+  .modal-box {
+    background: var(--card); color: var(--text); border: 2px solid var(--accent);
+    border-radius: 18px; padding: 2.6vh 2.8vw; width: 52vw; max-height: 92vh; overflow-y: auto;
+  }
+  .modal-box h2 { margin-bottom: 1.8vh; font-size: 1.65vw; color: var(--accent); text-align: center; }
+  .form-group { margin-bottom: 1.4vh; text-align: left; }
+  .form-group label { display: block; font-size: 1.05vw; font-weight: 600; margin-bottom: 0.4vh; color: var(--muted); }
+  .form-group input[type="text"] {
+    width: 100%; padding: 1vh 1vw; font-size: 1.2vw; border-radius: 8px;
+    border: 2px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  .form-group input:focus { border-color: var(--gold); outline: none; }
+  .photo-row {
+    display: flex; align-items: center; gap: 1.2vw; margin-top: 0.5vh;
+  }
+  .photo-preview {
+    width: 7vh; height: 7vh; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--accent); background: var(--bg);
+  }
+  .modal-actions {
+    display: flex; gap: 1vw; justify-content: flex-end; margin-top: 2vh;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="profile-section">
+    <div class="avatar-wrap">
+      <img id="profile-photo" alt="Foto Profil">
+    </div>
+    <div class="profile-text">
+      <h1 id="owner-name-display">Keluarga H. Ahmad</h1>
+      <div class="address-line" id="owner-address-display">Jl. Kaliurang Km 5, Caturtunggal, Sleman</div>
+      <div class="status-line" id="status-display">Sinkronisasi Online • Metode Kemenag RI</div>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="btn-profile" onclick="openModal()">👤 Profil & Lokasi</button>
+    <button id="btn-theme" onclick="toggleTheme()">☀️ Mode Terang</button>
+    <button id="btn-sound" onclick="toggleSound()">🔔 Adzan: ON</button>
+    <button id="btn-refresh" onclick="fetchAllData()">🔄 Refresh</button>
+  </div>
+</div>
+
+<div class="main-grid">
+  <div class="clock-card">
+    <div class="time-row">
+      <span id="clock-hm">00:00</span>
+      <span id="clock-s">00</span>
+    </div>
+    <div id="date-masehi">Memuat tanggal...</div>
+    <div id="date-hijri">Memuat kalender Hijriah...</div>
+  </div>
+
+  <div class="right-col">
+    <div class="weather-card">
+      <div class="weather-top">
+        <div>
+          <div id="weather-desc">Memuat Cuaca...</div>
+          <div id="weather-extra">Kelembapan: --% • Angin: -- km/j</div>
+          <div id="weather-city-sub">📍 Sleman, Yogyakarta</div>
+        </div>
+        <div id="weather-temp">--°C</div>
+      </div>
+    </div>
+
+    <div class="countdown-card">
+      <div class="cd-label">Menuju Waktu Shalat Berikutnya</div>
+      <div id="next-prayer-title">--</div>
+      <div id="next-prayer-cd">--:--:--</div>
+    </div>
+  </div>
+</div>
+
+<div class="prayer-grid" id="prayer-grid">
+  <div class="prayer-box" id="box-Imsak"><div class="p-name">Imsak</div><div class="p-time" id="t-Imsak">--:--</div></div>
+  <div class="prayer-box" id="box-Fajr"><div class="p-name">Subuh</div><div class="p-time" id="t-Fajr">--:--</div></div>
+  <div class="prayer-box" id="box-Sunrise"><div class="p-name">Terbit</div><div class="p-time" id="t-Sunrise">--:--</div></div>
+  <div class="prayer-box" id="box-Dhuhr"><div class="p-name">Dzuhur</div><div class="p-time" id="t-Dhuhr">--:--</div></div>
+  <div class="prayer-box" id="box-Asr"><div class="p-name">Ashar</div><div class="p-time" id="t-Asr">--:--</div></div>
+  <div class="prayer-box" id="box-Maghrib"><div class="p-name">Maghrib</div><div class="p-time" id="t-Maghrib">--:--</div></div>
+  <div class="prayer-box" id="box-Isha"><div class="p-name">Isya</div><div class="p-time" id="t-Isha">--:--</div></div>
+</div>
+
+<!-- Modal Identitas Profil Rumah & Kota -->
+<div id="modal">
+  <div class="modal-box">
+    <h2>Identitas Rumah & Pengaturan Lokasi</h2>
+    <div class="form-group">
+      <label>Nama Pemilik Rumah / Keluarga / Musholla</label>
+      <input type="text" id="input-owner" placeholder="Contoh: Kediaman Bpk. Budi Santoso">
+    </div>
+    <div class="form-group">
+      <label>Alamat Lengkap Rumah</label>
+      <input type="text" id="input-address" placeholder="Contoh: Perum Griya Indah Blok B-12, RT 03/05">
+    </div>
+    <div class="form-group">
+      <label>Kota / Kabupaten (Untuk Jadwal Shalat & Cuaca)</label>
+      <input type="text" id="input-city" placeholder="Contoh: Sleman, Yogyakarta">
+    </div>
+    <div class="form-group">
+      <label>Foto Custom (Keluarga / Rumah / Logo)</label>
+      <div class="photo-row">
+        <img id="modal-photo-preview" class="photo-preview" alt="Preview">
+        <button type="button" onclick="document.getElementById('input-photo').click()">🖼️ Pilih Foto dari Flashdisk / Galeri</button>
+        <button type="button" onclick="resetPhoto()">🗑️ Hapus Foto</button>
+        <input type="file" id="input-photo" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button onclick="closeModal()">Batal</button>
+      <button style="border-color: var(--accent); color: var(--accent);" onclick="saveProfile()">💾 Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" fill="#064e3b"/>
+  <path d="M50 18 L18 45 H28 V80 H44 V60 H56 V80 H72 V45 H82 Z" fill="#10b981"/>
+  <circle cx="50" cy="36" r="5" fill="#fbbf24"/>
+</svg>`);
+
+let config = JSON.parse(localStorage.getItem('stb_shalat_cfg_v2')) || {
+  ownerName: 'Kediaman Keluarga',
+  ownerAddress: 'Silakan atur nama & alamat rumah di menu Profil',
+  city: 'Sleman, Yogyakarta',
+  lat: -7.7156,
+  lon: 110.3556,
+  sound: true,
+  theme: 'dark',
+  photo: ''
+};
+
+let tempPhotoData = config.photo;
+let prayerTimes = {};
+let lastFetchedDate = '';
+let lastTriggeredMinute = '';
+
+const namaHari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function applyThemeAndProfile() {
+  if (config.theme === 'light') {
+    document.body.classList.add('light-mode');
+    document.getElementById('btn-theme').textContent = '🌙 Mode Gelap';
+  } else {
+    document.body.classList.remove('light-mode');
+    document.getElementById('btn-theme').textContent = '☀️ Mode Terang';
+  }
+
+  document.getElementById('owner-name-display').textContent = config.ownerName || 'Kediaman Keluarga';
+  document.getElementById('owner-address-display').textContent = config.ownerAddress || '';
+  document.getElementById('weather-city-sub').textContent = `📍 ${config.city}`;
+  document.getElementById('profile-photo').src = config.photo || DEFAULT_AVATAR;
+  document.getElementById('btn-sound').textContent = `🔔 Adzan: ${config.sound ? 'ON' : 'OFF'}`;
+}
+
+function toggleTheme() {
+  config.theme = config.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('stb_shalat_cfg_v2', JSON.stringify(config));
+  applyThemeAndProfile();
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+
+  document.getElementById('clock-hm').textContent = `${h}:${m}`;
+  document.getElementById('clock-s').textContent = s;
+
+  const hari = namaHari[now.getDay()];
+  const tgl = now.getDate();
+  const bln = namaBulan[now.getMonth()];
+  const thn = now.getFullYear();
+  document.getElementById('date-masehi').textContent = `${hari}, ${tgl} ${bln} ${thn}`;
+
+  try {
+    const hijri = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
+      day: 'numeric', month: 'long', year: 'numeric'
+    }).format(now);
+    document.getElementById('date-hijri').textContent = hijri;
+  } catch (e) {}
+
+  const todayKey = `${thn}-${now.getMonth()+1}-${tgl}`;
+  if (todayKey !== lastFetchedDate) {
+    lastFetchedDate = todayKey;
+    fetchAllData();
+  }
+
+  updateCountdown(now, `${h}:${m}`);
+}
+
+function updateCountdown(now, currentHM) {
+  const list = [
+    { key: 'Imsak', label: 'Imsak' },
+    { key: 'Fajr', label: 'Subuh' },
+    { key: 'Dhuhr', label: 'Dzuhur' },
+    { key: 'Asr', label: 'Ashar' },
+    { key: 'Maghrib', label: 'Maghrib' },
+    { key: 'Isha', label: 'Isya' }
+  ];
+
+  let nextItem = null;
+  let minDiff = Infinity;
+
+  document.querySelectorAll('.prayer-box').forEach(el => el.classList.remove('active'));
+
+  for (const item of list) {
+    const tStr = prayerTimes[item.key];
+    if (!tStr) continue;
+    const [ph, pm] = tStr.split(':').map(Number);
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), ph, pm, 0);
+    const diff = target - now;
+
+    if (currentHM === tStr && lastTriggeredMinute !== currentHM) {
+      lastTriggeredMinute = currentHM;
+      if (config.sound && item.key !== 'Imsak') playBeep();
+    }
+
+    if (diff > 0 && diff < minDiff) {
+      minDiff = diff;
+      nextItem = { ...item, diff };
+    }
+  }
+
+  if (!nextItem && prayerTimes['Fajr']) {
+    const [ph, pm] = prayerTimes['Fajr'].split(':').map(Number);
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, ph, pm, 0);
+    nextItem = { key: 'Fajr', label: 'Subuh (Besok)', diff: target - now };
+  }
+
+  if (nextItem) {
+    const box = document.getElementById(`box-${nextItem.key}`);
+    if (box) box.classList.add('active');
+    document.getElementById('next-prayer-title').textContent = `${nextItem.label} (${prayerTimes[nextItem.key]})`;
+
+    const totalSec = Math.floor(nextItem.diff / 1000);
+    const hh = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const ss = String(totalSec % 60).padStart(2, '0');
+    document.getElementById('next-prayer-cd').textContent = `-${hh}:${mm}:${ss}`;
+  }
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, ctx.currentTime + idx * 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.35 + 0.6);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.35);
+      osc.stop(ctx.currentTime + idx * 0.35 + 0.65);
+    });
+  } catch (e) {}
+}
+
+function weatherCodeToIndo(code) {
+  if (code === 0) return '☀️ Cerah';
+  if ([1,2,3].includes(code)) return '⛅ Berawan';
+  if ([45,48].includes(code)) return '🌫️ Berkabut';
+  if ([51,53,55,61,63,65,80,81,82].includes(code)) return '🌧️ Hujan';
+  if ([95,96,99].includes(code)) return '⛈️ Hujan Petir';
+  return '🌤️ Cerah Berawan';
+}
+
+async function fetchAllData() {
+  applyThemeAndProfile();
+
+  try {
+    const now = new Date();
+    const dStr = `${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
+    const res = await fetch(`https://api.aladhan.com/v1/timings/${dStr}?latitude=${config.lat}&longitude=${config.lon}&method=20`);
+    const json = await res.json();
+    if (json && json.data && json.data.timings) {
+      const t = json.data.timings;
+      ['Imsak','Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'].forEach(k => {
+        const clean = t[k].split(' ')[0];
+        prayerTimes[k] = clean;
+        document.getElementById(`t-${k}`).textContent = clean;
+      });
+      localStorage.setItem('stb_prayer_cache', JSON.stringify(prayerTimes));
+      document.getElementById('status-display').textContent = `Terhubung Internet • Update ${new Date().toLocaleTimeString('id-ID')}`;
+    }
+  } catch (e) {
+    const cache = JSON.parse(localStorage.getItem('stb_prayer_cache') || '{}');
+    if (cache.Fajr) {
+      prayerTimes = cache;
+      Object.keys(cache).forEach(k => {
+        const el = document.getElementById(`t-${k}`);
+        if (el) el.textContent = cache[k];
+      });
+    }
+    document.getElementById('status-display').textContent = 'Mode Offline (Cache Terakhir)';
+  }
+
+  try {
+    const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${config.lat}&longitude=${config.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`);
+    const wJson = await wRes.json();
+    if (wJson && wJson.current) {
+      const c = wJson.current;
+      document.getElementById('weather-temp').textContent = `${Math.round(c.temperature_2m)}°C`;
+      document.getElementById('weather-desc').textContent = weatherCodeToIndo(c.weather_code);
+      document.getElementById('weather-extra').textContent = `Kelembapan: ${c.relative_humidity_2m}% • Angin: ${Math.round(c.wind_speed_10m)} km/j`;
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  config.sound = !config.sound;
+  localStorage.setItem('stb_shalat_cfg_v2', JSON.stringify(config));
+  applyThemeAndProfile();
+  if (config.sound) playBeep();
+}
+
+function openModal() {
+  document.getElementById('modal').style.display = 'flex';
+  document.getElementById('input-owner').value = config.ownerName;
+  document.getElementById('input-address').value = config.ownerAddress;
+  document.getElementById('input-city').value = config.city;
+  tempPhotoData = config.photo;
+  document.getElementById('modal-photo-preview').src = tempPhotoData || DEFAULT_AVATAR;
+  document.getElementById('input-owner').focus();
+}
+
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  document.getElementById('btn-profile').focus();
+}
+
+function handlePhotoUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      // Kompres otomatis ke 256x256 agar hemat memori localStorage STB
+      const canvas = document.createElement('canvas');
+      const size = 256;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      tempPhotoData = canvas.toDataURL('image/jpeg', 0.85);
+      document.getElementById('modal-photo-preview').src = tempPhotoData;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetPhoto() {
+  tempPhotoData = '';
+  document.getElementById('modal-photo-preview').src = DEFAULT_AVATAR;
+}
+
+async function saveProfile() {
+  const newOwner = document.getElementById('input-owner').value.trim();
+  const newAddr = document.getElementById('input-address').value.trim();
+  const newCity = document.getElementById('input-city').value.trim();
+
+  if (newOwner) config.ownerName = newOwner;
+  config.ownerAddress = newAddr;
+  config.photo = tempPhotoData;
+
+  if (newCity && newCity.toLowerCase() !== config.city.toLowerCase()) {
+    try {
+      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(newCity)}&count=1&language=id`);
+      const data = await res.json();
+      if (data && data.results && data.results.length > 0) {
+        const r = data.results[0];
+        config.city = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}`;
+        config.lat = r.latitude;
+        config.lon = r.longitude;
+      } else {
+        alert('Nama kota tidak ditemukan, kota sebelumnya tetap digunakan.');
+      }
+    } catch (e) {
+      alert('Gagal memperbarui koordinat kota (periksa koneksi internet).');
+    }
+  }
+
+  localStorage.setItem('stb_shalat_cfg_v2', JSON.stringify(config));
+  applyThemeAndProfile();
+  closeModal();
+  fetchAllData();
+}
+
+setInterval(updateClock, 1000);
+setInterval(fetchAllData, 30 * 60 * 1000);
+applyThemeAndProfile();
+updateClock();
+fetchAllData();
+</script>
+</body>
+</html>
